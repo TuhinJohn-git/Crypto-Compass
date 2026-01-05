@@ -1,4 +1,4 @@
-import { useTrendingCoins, useTopGainers } from "@/hooks/use-market";
+import { useTrendingCoins, useTopGainers, CURRENCIES, type Currency, formatCurrency } from "@/hooks/use-market";
 import { Navigation } from "@/components/Navigation";
 import { Header } from "@/components/Header";
 import { MetricCard } from "@/components/MetricCard";
@@ -7,10 +7,13 @@ import { AIInsights } from "@/components/AIInsights";
 import { motion } from "framer-motion";
 import { Flame, TrendingUp, BarChart3, ArrowRight, Activity, ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useState } from "react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function Dashboard() {
+  const [currency, setCurrency] = useState<Currency>("inr");
   const { data: trending, isLoading: isLoadingTrending } = useTrendingCoins();
-  const { data: gainers, isLoading: isLoadingGainers } = useTopGainers();
+  const { data: gainers, isLoading: isLoadingGainers } = useTopGainers(currency);
 
   // Skeleton loaders
   if (isLoadingTrending || isLoadingGainers) {
@@ -44,7 +47,24 @@ export default function Dashboard() {
       
       <main className="flex-1 overflow-y-auto grid-bg">
         <div className="p-6 md:p-10 max-w-7xl mx-auto pb-24 md:pb-10">
-          <Header title="Market Overview" subtitle="Real-time insights and AI analysis" />
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+            <Header title="Market Overview" subtitle="Real-time insights and AI analysis" />
+            <div className="flex items-center gap-3">
+              <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Currency</span>
+              <Select value={currency} onValueChange={(v) => setCurrency(v as Currency)}>
+                <SelectTrigger className="w-[100px] bg-white/5 border-white/10 h-9">
+                  <SelectValue placeholder="Currency" />
+                </SelectTrigger>
+                <SelectContent className="bg-background border-white/10">
+                  {Object.values(CURRENCIES).map((c) => (
+                    <SelectItem key={c.value} value={c.value} className="focus:bg-primary/10">
+                      {c.label} ({c.symbol})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
 
           {/* Quick Stats Row */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
@@ -178,7 +198,7 @@ export default function Dashboard() {
                             </div>
                           </td>
                           <td className="py-4 text-right font-mono text-sm">
-                            ${coin.current_price.toLocaleString()}
+                            {formatCurrency(coin.current_price, currency)}
                           </td>
                           <td className="py-4 text-right">
                             <div className="inline-flex items-center px-2 py-1 rounded bg-primary/10 text-primary text-xs font-bold">
@@ -187,7 +207,7 @@ export default function Dashboard() {
                             </div>
                           </td>
                           <td className="py-4 pr-4 text-right text-sm text-muted-foreground">
-                            ${(coin.market_cap / 1000000).toFixed(0)}M
+                            {CURRENCIES[currency].symbol}{(coin.market_cap / 1000000).toFixed(0)}M
                           </td>
                         </motion.tr>
                       ))}
@@ -197,11 +217,10 @@ export default function Dashboard() {
               </section>
             </div>
 
-            {/* Right Column: AI Analysis */}
+            {/* AI Column */}
             <div className="xl:col-span-1 space-y-8">
               <AIInsights />
               
-              {/* Mini Market Sentiment Card */}
               <div className="glass-card p-6 rounded-2xl relative overflow-hidden">
                 <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent pointer-events-none" />
                 <h3 className="font-bold font-display text-lg mb-4">Fear & Greed Index</h3>
