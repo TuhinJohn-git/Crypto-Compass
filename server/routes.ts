@@ -1,16 +1,73 @@
 import type { Express } from "express";
-import { createServer, type Server } from "http";
+import type { Server } from "http";
 import { storage } from "./storage";
+import { api } from "@shared/routes";
+import { z } from "zod";
+import { registerChatRoutes } from "./replit_integrations/chat";
+import { registerImageRoutes } from "./replit_integrations/image";
+import { openai } from "./replit_integrations/image/client"; // Re-using client
+import { getTrending, getTopGainers } from "./lib/coingecko";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  // Register AI routes
+  registerChatRoutes(app);
+  registerImageRoutes(app);
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  // Market Routes
+  app.get(api.market.trending.path, async (req, res) => {
+    try {
+      const data = await getTrending();
+      res.json(data);
+    } catch (error) {
+      console.error("Error fetching trending:", error);
+      res.status(500).json({ message: "Failed to fetch trending data" });
+    }
+  });
+
+  app.get(api.market.topGainers.path, async (req, res) => {
+    try {
+      const data = await getTopGainers();
+      res.json(data);
+    } catch (error) {
+      console.error("Error fetching gainers:", error);
+      res.status(500).json({ message: "Failed to fetch top gainers" });
+    }
+  });
+
+  app.post(api.market.analysis.path, async (req, res) => {
+    try {
+      // Fetch fresh data for analysis
+      const [trending, gainers] = await Promise.all([
+        getTrending(),
+        getTopGainers()
+      ]);
+
+      const prompt = `
+        Analyze the current crypto market based on this data:
+        
+        Trending Coins: ${JSON.stringify(trending.coins.map(c => c.item.name).slice(0, 5))}
+        Top Gainers: ${JSON.stringify(gainers.map(g => ({ name: g.name, change: g.price_change_percentage_24h })).slice(0, 5))}
+        
+        Provide a daily update summary and investment recommendations.
+        Format response as JSON with fields: "analysis" (string summary) and "recommendations" (array of objects with symbol, action (buy/sell/hold/watch), and reason).
+      `;
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-5.1",
+        messages: [{ role: "user", content: prompt }],
+        response_format: { type: "json_object" },
+      });
+
+      const result = JSON.parse(response.choices[0]?.message?.content || "{}");
+      res.json(result);
+    } catch (error) {
+      console.error("Error generating analysis:", error);
+      res.status(500).json({ message: "Failed to generate analysis" });
+    }
+  });
 
   return httpServer;
 }
