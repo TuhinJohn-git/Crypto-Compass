@@ -18,6 +18,9 @@ export const api = {
     trending: {
       method: 'GET' as const,
       path: '/api/market/trending',
+      input: z.object({
+        currency: z.string().optional(),
+      }).optional(),
       responses: {
         200: z.object({
           coins: z.array(z.object({
@@ -45,6 +48,9 @@ export const api = {
     topGainers: {
       method: 'GET' as const,
       path: '/api/market/gainers',
+      input: z.object({
+        currency: z.string().optional(),
+      }).optional(),
       responses: {
         200: z.array(z.object({
           id: z.string(),

@@ -29,7 +29,8 @@ export async function registerRoutes(
 
   app.get(api.market.topGainers.path, async (req, res) => {
     try {
-      const data = await getTopGainers();
+      const currency = (req.query.currency as string) || "usd";
+      const data = await getTopGainers(currency);
       res.json(data);
     } catch (error) {
       console.error("Error fetching gainers:", error);

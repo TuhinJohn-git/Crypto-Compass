@@ -7,11 +7,11 @@ export async function getTrending() {
   return response.data;
 }
 
-export async function getTopGainers() {
+export async function getTopGainers(currency: string = "usd") {
   // Fetch top 100 coins by market cap and sort by 24h change
   const response = await axios.get(`${COINGECKO_API}/coins/markets`, {
     params: {
-      vs_currency: "usd",
+      vs_currency: currency,
       order: "market_cap_desc",
       per_page: 100,
       page: 1,
