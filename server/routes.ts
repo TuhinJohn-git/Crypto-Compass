@@ -48,17 +48,21 @@ export async function registerRoutes(
       ]);
 
       const prompt = `
-        Analyze the current crypto market based on this data:
+        As a senior crypto market analyst, provide a high-conviction investment strategy based on this real-time data:
         
-        Trending Coins: ${JSON.stringify(trending.coins.map(c => c.item.name).slice(0, 5))}
-        Top Gainers: ${JSON.stringify(gainers.map(g => ({ name: g.name, change: g.price_change_percentage_24h })).slice(0, 5))}
+        Trending Coins: ${JSON.stringify(trending.coins.map((c: any) => c.item.name).slice(0, 5))}
+        Top Gainers: ${JSON.stringify(gainers.map((g: any) => ({ name: g.name, change: g.price_change_percentage_24h })).slice(0, 5))}
         
-        Provide a daily update summary and investment recommendations.
-        Format response as JSON with fields: "analysis" (string summary) and "recommendations" (array of objects with symbol, action (buy/sell/hold/watch), and reason).
+        Provide:
+        1. A sophisticated daily update summary analyzing these trends.
+        2. High-profit potential investment recommendations. Focus on coins with strong momentum or clear entry points.
+        3. For each recommendation, include a "symbol", a high-conviction "action" (buy/sell/hold/watch), and a detailed "reason" explaining the profit potential.
+        
+        Format response as JSON with fields: "analysis" (string) and "recommendations" (array of objects).
       `;
 
       const response = await openai.chat.completions.create({
-        model: "gpt-5.1",
+        model: "gpt-4o",
         messages: [{ role: "user", content: prompt }],
         response_format: { type: "json_object" },
       });

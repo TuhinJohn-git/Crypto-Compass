@@ -1,13 +1,40 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useMarketAnalysis } from "@/hooks/use-market";
 import { motion, AnimatePresence } from "framer-motion";
 import { BrainCircuit, Loader2, TrendingUp, TrendingDown, AlertCircle, RefreshCw, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+const STORAGE_KEY = "crypto_ai_analysis";
+
 export function AIInsights() {
-  const { mutate, isPending, data, error } = useMarketAnalysis();
+  const { mutate, isPending, data: serverData, error } = useMarketAnalysis();
   const [query, setQuery] = useState("");
   const [hasSearched, setHasSearched] = useState(false);
+  const [localData, setLocalData] = useState<any>(null);
+
+  // Load from local storage on mount
+  useEffect(() => {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        setLocalData(parsed);
+        setHasSearched(true);
+      } catch (e) {
+        console.error("Failed to parse saved analysis", e);
+      }
+    }
+  }, []);
+
+  // Sync server data to local storage
+  useEffect(() => {
+    if (serverData) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(serverData));
+      setLocalData(serverData);
+    }
+  }, [serverData]);
+
+  const displayData = serverData || localData;
 
   const handleAnalysis = () => {
     if (!query.trim()) return;
@@ -34,7 +61,7 @@ export function AIInsights() {
           </div>
         </div>
         
-        {data && (
+        {displayData && (
           <button 
             onClick={() => mutate(query)} 
             className="p-2 hover:bg-white/10 rounded-lg transition-colors text-muted-foreground hover:text-white"
@@ -126,7 +153,7 @@ export function AIInsights() {
                 <p className="text-sm opacity-90">{error.message}</p>
               </div>
             </motion.div>
-          ) : data ? (
+          ) : displayData ? (
             <motion.div 
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -134,12 +161,12 @@ export function AIInsights() {
             >
               <div className="prose prose-invert max-w-none">
                 <div className="bg-background/40 p-4 rounded-xl border border-white/5 text-sm leading-relaxed text-gray-300">
-                  {data.analysis}
+                  {displayData.analysis}
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {data.recommendations.map((rec, idx) => (
+                {displayData.recommendations.map((rec: any, idx: number) => (
                   <motion.div
                     key={rec.symbol}
                     initial={{ opacity: 0, x: -20 }}
