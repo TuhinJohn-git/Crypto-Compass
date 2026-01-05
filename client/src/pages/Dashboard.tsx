@@ -140,14 +140,20 @@ export default function Dashboard() {
                       )}
 
                       <div className="flex items-center justify-between mt-3 pt-3 border-t border-white/5">
-                         <span className="text-sm font-medium text-white">{coin.item.data?.price || "N/A"}</span>
-                         {coin.item.data?.price_change_percentage_24h?.usd && (
+                         <span className="text-sm font-medium text-white">
+                           {coin.item.data?.price ? (
+                             typeof coin.item.data.price === 'number' 
+                               ? formatCurrency(coin.item.data.price, currency)
+                               : coin.item.data.price
+                           ) : "N/A"}
+                         </span>
+                         {coin.item.data?.price_change_percentage_24h?.[currency] !== undefined && (
                            <span className={cn(
                              "text-xs font-bold flex items-center",
-                             coin.item.data.price_change_percentage_24h.usd >= 0 ? "text-primary" : "text-destructive"
+                             coin.item.data.price_change_percentage_24h[currency] >= 0 ? "text-primary" : "text-destructive"
                            )}>
-                             {coin.item.data.price_change_percentage_24h.usd >= 0 ? '+' : ''}
-                             {coin.item.data.price_change_percentage_24h.usd.toFixed(2)}%
+                             {coin.item.data.price_change_percentage_24h[currency] >= 0 ? '+' : ''}
+                             {coin.item.data.price_change_percentage_24h[currency].toFixed(2)}%
                            </span>
                          )}
                       </div>

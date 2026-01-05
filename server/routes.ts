@@ -23,7 +23,8 @@ export async function registerRoutes(
       res.json(data);
     } catch (error) {
       console.error("Error fetching trending:", error);
-      res.status(500).json({ message: "Failed to fetch trending data" });
+      // Return empty structure to prevent frontend crash
+      res.json({ coins: [] });
     }
   });
 
